@@ -132,12 +132,56 @@ def sole_of(tmp):
     return float(xs[ys >= yb - 2].mean()), float(yb)
 
 
-def measure(th_im, lo_im, joints, d_th, d_sh):
+def split_foot(lo_im, joints):
+    """Split a lower leg into (shin, foot). Both keep a small overlap disc at the ankle."""
+    a = np.array(lo_im)
+    shin, foot = a.copy(), a.copy()
+    for y, x in zip(*np.where(a[:, :, 3] > 30)):
+        d_sh = seg_dist(x, y, joints['knee'], joints['ankle'])
+        d_ft = seg_dist(x, y, joints['ankle'], joints['toe'])
+        joint = dist((x, y), joints['ankle']) < 6
+        is_foot = d_ft < d_sh or y > joints['ankle'][1]
+        if not (is_foot or joint):
+            foot[y, x, 3] = 0
+        if is_foot and not joint:
+            shin[y, x, 3] = 0
+    return Image.fromarray(shin), Image.fromarray(foot)
+
+
+def level_angle(foot_im, joints, lim=60):
+    """Rotation (PIL degrees) that lays the sole flat: the one with the most columns on the bottom rows."""
+    def contact(deg):
+        rot, _ = rotate_about(foot_im, joints['ankle'], deg)
+        al = np.asarray(rot)[:, :, 3] > 30
+        yb = int(np.where(al.any(1))[0].max())
+        return int(al[yb - 2:yb + 1].any(0).sum())
+
+    # ties go to the smallest rotation
+    return max(range(-lim, lim + 1), key=lambda d: (contact(d), -abs(d)))
+
+
+def posed_lower(parts, joints, d_sh):
+    """Shin swung by d_sh with a level foot on its ankle. Returns (image, knee pivot in that image).
+    The foot follows the ankle's position but not the shin's rotation, so the toes never tip up."""
+    shin, foot, level = parts
+    knee, ankle = joints['knee'], joints['ankle']
+    l2 = dist(knee, ankle)
+    a = math.radians(ang(knee, ankle) + d_sh)
+    can = np.zeros((200, 200, 4), np.uint8)
+    pivot = (100.0, 100.0)
+    foot_r, foot_p = rotate_about(foot, ankle, level)
+    paste_at(can, foot_r, foot_p, (pivot[0] + math.cos(a) * l2, pivot[1] + math.sin(a) * l2))
+    shin_r, shin_p = rotate_about(shin, knee, -d_sh)
+    paste_at(can, shin_r, shin_p, pivot)
+    return Image.fromarray(can), pivot
+
+
+def measure(parts, joints, d_th, d_sh):
     """Sole position relative to the hip for this angle pair. Images are discarded."""
     l1 = dist(joints['hip'], joints['knee'])
     th_ang = math.radians(ang(joints['hip'], joints['knee']) + d_th)
     knee_off = (math.cos(th_ang) * l1, math.sin(th_ang) * l1)
-    lo_r, lo_p = rotate_about(lo_im, joints['knee'], -d_sh)
+    lo_r, lo_p = posed_lower(parts, joints, d_sh)
     tmp = np.zeros((96, 190, 4), np.uint8)
     knee = (95.0, 28.0)
     paste_at(tmp, lo_r, lo_p, knee)
@@ -148,11 +192,11 @@ def measure(th_im, lo_im, joints, d_th, d_sh):
     return (sole[0] - hip[0], sole[1] - hip[1], knee_off)
 
 
-def build_grid(th_im, lo_im, joints, step=3, lim=42):
+def build_grid(parts, joints, step=3, lim=42):
     out = []
     for d_th in range(-lim, lim + 1, step):
         for d_sh in range(-lim, lim + 1, step):
-            m = measure(th_im, lo_im, joints, d_th, d_sh)
+            m = measure(parts, joints, d_th, d_sh)
             if m is None:
                 continue
             out.append((d_th, d_sh, m[0], m[1], m[2]))
@@ -237,9 +281,9 @@ def render_cycle(body, far_p, near_p, far_g, near_g):
 
         def stamp(best, joints, parts):
             d_th, d_sh, sx, sy, knee_off = best
-            th_im, lo_im = parts
+            th_im, lower = parts
             th_r, th_p = rotate_about(th_im, joints['hip'], -d_th)
-            lo_r, lo_p = rotate_about(lo_im, joints['knee'], -d_sh)
+            lo_r, lo_p = posed_lower(lower, joints, d_sh)
             hip = (joints['hip'][0] + ox, joints['hip'][1] + oy)
             knee = (hip[0] + knee_off[0], hip[1] + knee_off[1])
             paste_at(legs, lo_r, lo_p, knee)
@@ -279,8 +323,16 @@ def write():
     src = np.array(sheet.crop((src_f['x'], src_f['y'], src_f['x'] + src_f['w'], src_f['y'] + src_f['h'])))
     body, far_p, near_p = cut_pieces(src)
     print('solving poses...')
-    far_g = build_grid(*far_p, FAR)
-    near_g = build_grid(*near_p, NEAR)
+    def with_level_foot(pieces, joints):
+        thigh, lo_im = pieces
+        shin, foot = split_foot(lo_im, joints)
+        level = level_angle(foot, joints)
+        print('foot levelling %+d deg' % level)
+        return thigh, (shin, foot, level)
+
+    far_p, near_p = with_level_foot(far_p, FAR), with_level_foot(near_p, NEAR)
+    far_g = build_grid(far_p[1], FAR)
+    near_g = build_grid(near_p[1], NEAR)
     frames, soles, near_span = render_cycle(body, far_p, near_p, far_g, near_g)
 
     # plant constant: the near (leading) sole travels `near_span` device px over half the cycle
