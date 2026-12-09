@@ -6,9 +6,11 @@
 import { clamp } from './logic.js';
 
 export const WALK_FRAMES = 8;
-// Leading sole travels ~24 device px over the 4-frame plant (see tools/ai-art/build_walk.py).
-// 24 device px / 3 = 8 logic px per step, spread across the frames of that step.
-export const WALK_PX = (24 / 3) / (WALK_FRAMES / 2);
+// Ground travel while each frame is shown, in logic px. The drawn frames have uneven durations: these keep
+// the planted foot still across frame switches (advance_device_px / 3 in tools/ai-art/walk_src/walk.json).
+export const WALK_ADV = [4.353, 10.27, 7.3, 6.67, 3.153, 11.68, 7.123, 6.933];
+export const WALK_CYCLE = WALK_ADV.reduce((a, b) => a + b, 0);
+export const WALK_PX = WALK_CYCLE / WALK_FRAMES; // mean advance per frame
 
 export const LOCO = {
   vxMax: 82,
@@ -87,8 +89,12 @@ export function stepLoco(s, ax, dt, bounds) {
   return s;
 }
 
-/** Walk-cycle frame for a distance travelled. `frames` defaults to the hero cycle. */
-export function walkFrame(wd, px = WALK_PX, frames = WALK_FRAMES) {
-  const n = frames;
-  return ((wd / px) % n + n) % n;
+/** Walk-cycle frame index (0..WALK_FRAMES-1) for a ground distance travelled. */
+export function walkFrame(wd) {
+  let d = (wd % WALK_CYCLE + WALK_CYCLE) % WALK_CYCLE;
+  for (let k = 0; k < WALK_FRAMES; k++) {
+    if (d < WALK_ADV[k]) return k;
+    d -= WALK_ADV[k];
+  }
+  return 0; // float rounding at the very end of the cycle
 }

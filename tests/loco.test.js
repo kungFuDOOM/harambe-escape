@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stepLoco, walkFrame, LOCO, WALK_FRAMES, WALK_PX } from '../js/loco.js';
+import { readFileSync } from 'node:fs';
+import { stepLoco, walkFrame, LOCO, WALK_FRAMES, WALK_PX, WALK_ADV, WALK_CYCLE } from '../js/loco.js';
 
 const lane = { top: 124, bot: 172 };
 const fresh = (over = {}) => ({ x: 40, y: 148, face: 1, state: 'idle', releaseT: 1, ...over });
@@ -59,10 +60,37 @@ test('walk frames advance with distance, so a slower depth step cycles slower', 
   }
   assert.ok(side.wd > depth.wd * 1.3);
   assert.ok(walkFrame(side.wd) >= 0 && walkFrame(side.wd) < WALK_FRAMES);
-  assert.ok(WALK_PX > 0);
-  // one step (half a cycle) of travel lands halfway through the cycle
-  const half = walkFrame(WALK_PX * (WALK_FRAMES / 2) - 1e-6);
-  assert.equal(Math.floor(half), WALK_FRAMES / 2 - 1);
+});
+
+test('WALK_ADV and WALK_CYCLE match the advances the walk art was drawn for', () => {
+  const walk = JSON.parse(readFileSync(new URL('../tools/ai-art/walk_src/walk.json', import.meta.url)));
+  assert.equal(WALK_ADV.length, WALK_FRAMES);
+  assert.equal(walk.frames.length, WALK_FRAMES);
+  walk.frames.forEach((f, k) => assert.ok(Math.abs(WALK_ADV[k] - f.advance_device_px / 3) < 0.01, 'frame ' + k));
+  assert.ok(Math.abs(WALK_CYCLE - walk.cycle_logic_px) < 0.01, 'cycle ' + WALK_CYCLE);
+  assert.ok(Math.abs(WALK_PX - WALK_CYCLE / WALK_FRAMES) < 1e-9);
+});
+
+test('walkFrame steps through every frame in order and wraps', () => {
+  let prev = 0;
+  const seen = new Set();
+  for (let d = 0; d < WALK_CYCLE - 1e-6; d += 0.05) {
+    const k = walkFrame(d);
+    assert.ok(k >= prev, 'went backwards at ' + d);
+    prev = k;
+    seen.add(k);
+  }
+  assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5, 6, 7]);
+  let edge = 0;
+  for (let k = 0; k < WALK_FRAMES; k++) {
+    assert.equal(walkFrame(edge + 0.001), k);
+    edge += WALK_ADV[k];
+    assert.equal(walkFrame(edge - 0.001), k);
+  }
+  assert.equal(walkFrame(WALK_CYCLE), 0);
+  assert.equal(walkFrame(WALK_CYCLE * 3 + 0.001), 0);
+  assert.equal(walkFrame(-0.001), WALK_FRAMES - 1);
+  assert.equal(walkFrame(-WALK_CYCLE + 0.001), 0);
 });
 
 test('turning pinches through the old facing before the flip', () => {
