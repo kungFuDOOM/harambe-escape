@@ -2,61 +2,70 @@
  "frames": [
   {
    "file": "walk_0.png",
-   "w": 142,
-   "h": 198,
-   "ax": 82,
-   "ay": 198
+   "w": 129,
+   "h": 193,
+   "ax": 75,
+   "ay": 193,
+   "advance_device_px": 13.06
   },
   {
    "file": "walk_1.png",
-   "w": 113,
-   "h": 180,
-   "ax": 67,
-   "ay": 180
+   "w": 118,
+   "h": 188,
+   "ax": 73,
+   "ay": 188,
+   "advance_device_px": 30.81
   },
   {
    "file": "walk_2.png",
-   "w": 92,
-   "h": 198,
-   "ax": 51,
-   "ay": 198
+   "w": 115,
+   "h": 196,
+   "ax": 67,
+   "ay": 196,
+   "advance_device_px": 21.9
   },
   {
    "file": "walk_3.png",
-   "w": 100,
-   "h": 198,
-   "ax": 54,
-   "ay": 198
+   "w": 121,
+   "h": 197,
+   "ax": 69,
+   "ay": 197,
+   "advance_device_px": 20.01
   },
   {
    "file": "walk_4.png",
-   "w": 135,
-   "h": 200,
-   "ax": 79,
-   "ay": 200
+   "w": 127,
+   "h": 193,
+   "ax": 72,
+   "ay": 193,
+   "advance_device_px": 9.46
   },
   {
    "file": "walk_5.png",
-   "w": 106,
-   "h": 185,
-   "ax": 61,
-   "ay": 185
+   "w": 120,
+   "h": 190,
+   "ax": 75,
+   "ay": 190,
+   "advance_device_px": 35.04
   },
   {
    "file": "walk_6.png",
-   "w": 95,
-   "h": 202,
-   "ax": 56,
-   "ay": 202
+   "w": 113,
+   "h": 194,
+   "ax": 66,
+   "ay": 194,
+   "advance_device_px": 21.37
   },
   {
    "file": "walk_7.png",
-   "w": 101,
-   "h": 202,
-   "ax": 57,
-   "ay": 202
+   "w": 120,
+   "h": 194,
+   "ax": 70,
+   "ay": 194,
+   "advance_device_px": 20.8
   }
  ],
- "step_device_px": 25.58,
- "walk_px_logic": 8.528
+ "cycle_device_px": 172.45,
+ "cycle_logic_px": 57.483,
+ "note": "Frame k is shown while the hero covers advance_device_px/3 logic px; anchors keep the planted foot fixed across frame switches."
 }

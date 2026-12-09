@@ -1,6 +1,6 @@
 // Sprite drawing: frames come from pre-rendered, shaded & outlined 16-bit style sheets (tools/art).
 import { A } from './assets.js';
-import { WALK_FRAMES, WALK_PX } from './loco.js';
+import { WALK_FRAMES, WALK_PX, walkFrame } from './loco.js';
 
 const S = 3; // device px per logic px: atlas frames are baked at 3x
 const q3 = v => Math.round(v * S) / S; // snap to device pixels so sprites never shimmer
@@ -44,7 +44,7 @@ export function drawHarambe(ctx, s) {
   let anim = 'idle', i = 0, bob = 0;
   switch (state) {
     case 'walk': { // phase is ground distance, so the planted foot stays down as speed changes (accel, stop, depth lanes)
-      anim = 'walk'; i = ((s.wd != null ? s.wd / WALK_PX : t * 82 / WALK_PX) % WALK_FRAMES + WALK_FRAMES) % WALK_FRAMES; break; }
+      anim = 'walk'; i = walkFrame(s.wd != null ? s.wd : t * 82); break; }
     case 'atk': anim = 'atk' + Math.min(3, Math.max(1, s.combo || 1)); i = at < 0.3 ? 0 : at < 0.75 ? 1 : 2; break;
     case 'heavy': anim = 'heavy'; i = at < 0.3 ? 0 : at < 0.4 ? 1 : at < 0.68 ? 2 : 3; break;
     case 'jump': anim = 'jump'; i = vz > 70 ? 0 : vz > -40 ? 1 : 2; break;
