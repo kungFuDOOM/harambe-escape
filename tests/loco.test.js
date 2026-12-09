@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { stepLoco, walkFrame, LOCO, WALK_FRAMES, WALK_PX } from '../js/loco.js';
 
 const lane = { top: 124, bot: 172 };
@@ -63,6 +64,11 @@ test('walk frames advance with distance, so a slower depth step cycles slower', 
   // one step (half a cycle) of travel lands halfway through the cycle
   const half = walkFrame(WALK_PX * (WALK_FRAMES / 2) - 1e-6);
   assert.equal(Math.floor(half), WALK_FRAMES / 2 - 1);
+});
+
+test('WALK_PX matches the step the walk art was drawn for', () => {
+  const walk = JSON.parse(readFileSync(new URL('../tools/ai-art/walk_src/walk.json', import.meta.url)));
+  assert.ok(Math.abs(WALK_PX - walk.walk_px_logic) < 0.01, 'WALK_PX ' + WALK_PX + ' art ' + walk.walk_px_logic);
 });
 
 test('turning pinches through the old facing before the flip', () => {

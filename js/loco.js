@@ -6,9 +6,9 @@
 import { clamp } from './logic.js';
 
 export const WALK_FRAMES = 8;
-// Leading sole travels ~24 device px over the 4-frame plant (see tools/ai-art/build_walk.py).
-// 24 device px / 3 = 8 logic px per step, spread across the frames of that step.
-export const WALK_PX = (24 / 3) / (WALK_FRAMES / 2);
+// Ground travel per frame, in logic px. The drawn cycle keeps the planted foot still when the hero
+// advances 25.58 device px (1/3 scale) each frame: step_device_px in tools/ai-art/walk_src/walk.json.
+export const WALK_PX = 25.58 / 3;
 
 export const LOCO = {
   vxMax: 82,
